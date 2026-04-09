@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐱 喵喵加密文案簿 🐾</title>
+    <style>
+        /* 全局淡黄色可爱主题 */
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: #FFFDE7;
+            color: #5D4037;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 动态背景猫咪容器 */
+        #bg-container {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .bg-cat {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            opacity: 0.15;
+        }
+
+        /* 主体内容容器 */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(255, 167, 38, 0.15);
+            border: 3px dashed #FFE0B2;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            color: #F57C00;
+            font-size: 2.2em;
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* 输入与按钮区 */
+        textarea, input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            border: 2px solid #FFCC80;
+            border-radius: 16px;
+            padding: 15px;
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s;
+            resize: vertical;
+            color: #5D4037;
+        }
+        textarea:focus, input[type="text"]:focus {
+            border-color: #FFA726;
+            box-shadow: 0 0 10px rgba(255, 167, 38, 0.3);
+        }
+
+        button {
+            background-color: #FFA726;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(255, 167, 38, 0.3);
+        }
+        button:hover { background-color: #FB8C00; transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+
+        .btn-small { padding: 6px 14px; font-size: 14px; }
+        .btn-edit { background-color: #4DB6AC; box-shadow: 0 4px 6px rgba(77, 182, 172, 0.3); }
+        .btn-edit:hover { background-color: #26A69A; }
+        .btn-delete { background-color: #E57373; box-shadow: 0 4px 6px rgba(229, 115, 115, 0.3); }
+        .btn-delete:hover { background-color: #EF5350; }
+        .btn-view { background-color: #64B5F6; box-shadow: 0 4px 6px rgba(100, 181, 246, 0.3); }
+        .btn-view:hover { background-color: #42A5F5; }
+
+        /* 加密文案展示区 */
+        .output-wrapper {
+            margin-top: 25px;
+            background: #FFF8E1;
+            padding: 20px;
+            border-radius: 16px;
+            border: 2px solid #FFE0B2;
+        }
+        .output-title { font-weight: bold; color: #F57C00; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
+        
+        .output-area {
+            font-size: 18px;
+            word-break: break-all;
+        }
+        
+        /* 核心加密样式（整段控制） */
+        .encrypt-para {
+            margin: 0 0 8px 0;
+            text-align: justify;
+            line-height: 1.8; /* 紧凑但可读 */
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .encrypt-para .secret-text {
+            border-bottom: 2px solid #8D6E63; /* 完整的横线 */
+            color: transparent; /* 隐藏原文内容 */
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.3s ease, border-bottom-color 0.3s ease;
+            white-space: pre-wrap;
+        }
+
+        /* 选中整段后，隐藏部分变为加粗棕色，去掉横线 */
+        .encrypt-para.revealed-paragraph .secret-text {
+            color: #8D6E63; /* 棕色 */
+            border-bottom-color: transparent; /* 隐藏横线 */
+            font-weight: bold; /* 加粗显示 */
+        }
+
+        /* 记录管理区 */
+        .records-section { margin-top: 40px; }
+        .search-bar { display: flex; gap: 10px; margin-bottom: 20px; align-items: center;}
+        
+        .record-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border: 1px solid #FFECB3;
+            border-left: 6px solid #FFA726;
+            transition: all 0.3s;
+        }
+        .record-card:hover { box-shadow: 0 6px 16px rgba(255, 167, 38, 0.15); transform: translateX(5px); }
+        
+        /* 记录里的 3 行折叠功能 */
+        .record-text-preview {
+            color: #795548; 
+            font-size: 16px;
+        }
+        .clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .expand-btn {
+            background: none;
+            border: none;
+            color: #FFA726;
+            box-shadow: none;
+            padding: 0;
+            margin-top: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .expand-btn:hover { background: none; color: #F57C00; transform: none; text-decoration: underline; }
+
+        .record-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .edit-area { width: 100%; min-height: 100px; margin-bottom: 10px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="bg-container"></div>
+
+    <div class="container">
+        <h1>🐾 喵喵加密文案簿 🐱</h1>
+        
+        <div style="margin-bottom: 20px;">
+            <textarea id="mainInput" rows="5" placeholder="请在这里粘贴或输入需要加密的中文段落... 🧶"></textarea>
+            <div style="text-align: right; margin-top: 10px;">
+                <button onclick="handleEncryptAndSave()">✨ 生成加密文案并保存 🐟</button>
+            </div>
+        </div>
+
+        <div class="output-wrapper">
+            <div class="output-title">🔍 当前加密文案展示 (点击任意横线即可解密整段！)：</div>
+            <div id="outputArea" class="output-area">
+                <span style="color: #BCAAA4; font-size: 14px;">（暂无展示，请先在上方输入文字~）</span>
+            </div>
+        </div>
+
+        <div class="records-section">
+            <h3 style="color: #F57C00; display: flex; align-items: center; gap: 5px;">📚 历史猫毛记录簿 🐈</h3>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 输入关键词搜索记录..." oninput="filterRecords()">
+            </div>
+            <div id="recordsContainer">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 动态生成 20+ 绝对不重样的猫咪 SVG 算法
+        // ==========================================
+        const catColors = ['#FFA07A', '#FFDAB9', '#E6E6FA', '#D3D3D3', '#F0E68C', '#FFC0CB', '#B0E0E6', '#FFDEAD', '#F5DEB3', '#D8BFD8'];
+        const eyeStyles = [
+            '<circle cx="35" cy="45" r="4.5" fill="#4E342E"/><circle cx="65" cy="45" r="4.5" fill="#4E342E"/>',
+            '<path d="M 30 45 Q 35 38 40 45" stroke="#4E342E" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M 60 45 Q 65 38 70 45" stroke="#4E342E" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+            '<path d="M 30 47 Q 35 40 40 47" stroke="#4E342E" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="65" cy="45" r="4.5" fill="#4E342E"/>',
+            '<line x1="30" y1="45" x2="40" y2="45" stroke="#4E342E" stroke-width="3.5" stroke-linecap="round"/><line x1="60" y1="45" x2="70" y2="45" stroke="#4E342E" stroke-width="3.5" stroke-linecap="round"/>',
+            '<polygon points="35,42 38,48 32,48" fill="#4E342E"/><polygon points="65,42 68,48 62,48" fill="#4E342E"/>'
+        ];
+        const mouthStyles = [
+            '<path d="M 43 55 Q 46.5 60 50 55 Q 53.5 60 57 55" stroke="#4E342E" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+            '<path d="M 45 55 Q 50 63 55 55" stroke="#4E342E" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+            '<circle cx="50" cy="58" r="3.5" fill="#4E342E"/>',
+            '<path d="M 43 55 Q 46.5 60 50 55 Q 53.5 60 57 55" stroke="#4E342E" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M 47 57 Q 50 65 53 57" fill="#FF8A80"/>'
+        ];
+
+        let generatedCombos = new Set();
+        function getUniqueCatSVG() {
+            let combo, cIdx, eIdx, mIdx;
+            do {
+                cIdx = Math.floor(Math.random() * catColors.length);
+                eIdx = Math.floor(Math.random() * eyeStyles.length);
+                mIdx = Math.floor(Math.random() * mouthStyles.length);
+                combo = `${cIdx}-${eIdx}-${mIdx}`;
+            } while (generatedCombos.has(combo) && generatedCombos.size < 200);
+            generatedCombos.add(combo);
+
+            return `
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <polygon points="15,45 10,10 45,25" fill="${catColors[cIdx]}" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                <polygon points="85,45 90,10 55,25" fill="${catColors[cIdx]}" stroke="#4E342E" stroke-width="2.5" stroke-linejoin="round"/>
+                <polygon points="19,40 16,20 38,28" fill="#FFCDD2" opacity="0.8"/>
+                <polygon points="81,40 84,20 62,28" fill="#FFCDD2" opacity="0.8"/>
+                <ellipse cx="50" cy="55" rx="40" ry="32" fill="${catColors[cIdx]}" stroke="#4E342E" stroke-width="2.5"/>
+                ${eyeStyles[eIdx]}
+                <polygon points="47,51 53,51 50,54" fill="#FF8A80"/>
+                ${mouthStyles[mIdx]}
+                <line x1="10" y1="50" x2="25" y2="52" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="6" y1="58" x2="23" y2="58" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="10" y1="66" x2="25" y2="64" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="90" y1="50" x2="75" y2="52" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="94" y1="58" x2="77" y2="58" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="90" y1="66" x2="75" y2="64" stroke="#4E342E" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>`;
+        }
+
+        function initBackgroundCats() {
+            const container = document.getElementById('bg-container');
+            for(let i=0; i<25; i++) {
+                let div = document.createElement('div');
+                div.className = 'bg-cat';
+                div.innerHTML = getUniqueCatSVG();
+                div.style.left = Math.random() * 95 + 'vw';
+                div.style.top = Math.random() * 95 + 'vh';
+                div.style.transform = `rotate(${Math.random() * 60 - 30}deg) scale(${0.8 + Math.random() * 0.5})`;
+                container.appendChild(div);
+            }
+        }
+        window.onload = initBackgroundCats;
+
+        // ==========================================
+        // 2. 核心文本处理与加密逻辑（更新为整段控制）
+        // ==========================================
+        let records = JSON.parse(localStorage.getItem('meowRecords')) || [];
+        let currentViewId = null;
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function generateEncryptedHTML(text) {
+            if (!text) return "";
+            const paragraphs = text.split('\n');
+            let html = '';
+            // 以标点及空格符号作为切分界限
+            const punctRegex = /([，、。！？；：“”‘’（）【】《》…—,.?!;:"'()\[\]<>\s]+)/;
+
+            for (let p of paragraphs) {
+                if (p.trim() === '') {
+                    html += '<p class="encrypt-para" style="min-height:1em; margin:0;"></p>';
+                    continue;
+                }
+                let p_html = '<p class="encrypt-para">';
+                const parts = p.split(punctRegex);
+                for (let part of parts) {
+                    if (!part) continue;
+                    if (punctRegex.test(part)) {
+                        p_html += escapeHtml(part);
+                    } else {
+                        if (part.length <= 2) {
+                            p_html += escapeHtml(part);
+                        } else {
+                            const visible = escapeHtml(part.substring(0, 2));
+                            const hidden = escapeHtml(part.substring(2));
+                            // 修改点：点击横线span，查找到父级整段 encrypt-para，给整段加上/去除 revealed-paragraph
+                            p_html += `${visible}<span class="secret-text" onclick="this.closest('.encrypt-para').classList.toggle('revealed-paragraph'); event.stopPropagation();" title="点击整段解密/加密">${hidden}</span>`;
+                        }
+                    }
+                }
+                p_html += '</p>';
+                html += p_html;
+            }
+            return html;
+        }
+
+        // ==========================================
+        // 3. 数据管理与页面交互
+        // ==========================================
+        function saveRecords() {
+            localStorage.setItem('meowRecords', JSON.stringify(records));
+        }
+
+        function handleEncryptAndSave() {
+            const inputEl = document.getElementById('mainInput');
+            const text = inputEl.value.trim();
+            if(!text) {
+                alert("先输入点内容再生成吧，喵~");
+                return;
+            }
+            
+            const newRecord = { id: Date.now(), text: text };
+            records.unshift(newRecord);
+            saveRecords();
+            
+            inputEl.value = ''; 
+            filterRecords(); 
+            viewRecord(newRecord.id); 
+        }
+
+        function viewRecord(id) {
+            const record = records.find(r => r.id === id);
+            if(record) {
+                currentViewId = id;
+                document.getElementById('outputArea').innerHTML = generateEncryptedHTML(record.text);
+                window.scrollTo({ top: 0, behavior: 'smooth' }); // 滚动到顶部方便查看
+            }
+        }
+
+        // ==========================================
+        // 4. 记录列表渲染（加入三行折叠与密文展示）
+        // ==========================================
+        function filterRecords() {
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const filtered = records.filter(r => r.text.toLowerCase().includes(keyword)); // 依然用原文进行搜索
+            renderRecordsList(filtered);
+        }
+
+        function renderRecordsList(list) {
+            const container = document.getElementById('recordsContainer');
+            container.innerHTML = '';
+            
+            if (list.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#A1887F; padding: 20px;">暂无匹配的记录哦，喵 🐾</div>';
+                return;
+            }
+
+            list.forEach(record => {
+                const card = document.createElement('div');
+                card.className = 'record-card';
+                card.id = `record-${record.id}`;
+                
+                // 默认预览状态：展示加密版的文案
+                const encryptedPreview = generateEncryptedHTML(record.text);
+                
+                const previewHtml = `
+                    <div class="record-text-preview clamp-3" id="preview-${record.id}">
+                        ${encryptedPreview}
+                    </div>
+                    <button class="expand-btn hidden" id="expand-btn-${record.id}" onclick="toggleExpand(${record.id})">🔽 展开完整记录</button>
+                    
+                    <textarea class="edit-area hidden" id="edit-${record.id}">${escapeHtml(record.text)}</textarea>
+                    
+                    <div class="record-actions" id="actions-${record.id}">
+                        <button class="btn-small btn-view" onclick="viewRecord(${record.id})">⬆️ 去主屏幕展示</button>
+                        <button class="btn-small btn-edit" onclick="startEdit(${record.id})">✏️ 修改原文</button>
+                        <button class="btn-small btn-delete" onclick="deleteRecord(${record.id})">🗑️ 丢弃</button>
+                    </div>
+                    
+                    <div class="record-actions hidden" id="edit-actions-${record.id}">
+                        <button class="btn-small btn-view" onclick="saveEdit(${record.id})">✅ 保存修改</button>
+                        <button class="btn-small btn-delete" onclick="cancelEdit(${record.id})">❌ 取消</button>
+                    </div>
+                `;
+                card.innerHTML = previewHtml;
+                container.appendChild(card);
+            });
+
+            // 智能判断是否需要显示“展开按钮” (判断内容高度是否超过三行)
+            setTimeout(() => {
+                list.forEach(record => {
+                    const previewEl = document.getElementById(`preview-${record.id}`);
+                    const btnEl = document.getElementById(`expand-btn-${record.id}`);
+                    if (previewEl && btnEl) {
+                        // 如果实际高度超出了限制高度，说明被截断了，需要显示按钮
+                        if (previewEl.scrollHeight > previewEl.clientHeight + 2) { 
+                            btnEl.classList.remove('hidden');
+                        }
+                    }
+                });
+            }, 50);
+        }
+
+        // 折叠 / 展开逻辑
+        function toggleExpand(id) {
+            const previewEl = document.getElementById(`preview-${id}`);
+            const btnEl = document.getElementById(`expand-btn-${id}`);
+            if (previewEl.classList.contains('clamp-3')) {
+                previewEl.classList.remove('clamp-3');
+                btnEl.innerHTML = '🔼 收起记录';
+            } else {
+                previewEl.classList.add('clamp-3');
+                btnEl.innerHTML = '🔽 展开完整记录';
+            }
+        }
+
+        // ==========================================
+        // 5. 修改联动逻辑
+        // ==========================================
+        function startEdit(id) {
+            document.getElementById(`preview-${id}`).classList.add('hidden');
+            const btnEl = document.getElementById(`expand-btn-${id}`);
+            if(btnEl) btnEl.style.display = 'none'; // 编辑时强制隐藏展开按钮
+            document.getElementById(`actions-${id}`).classList.add('hidden');
+            document.getElementById(`edit-${id}`).classList.remove('hidden');
+            document.getElementById(`edit-actions-${id}`).classList.remove('hidden');
+        }
+
+        function cancelEdit(id) {
+            const record = records.find(r => r.id === id);
+            document.getElementById(`edit-${id}`).value = record.text; // 还原textarea值
+            filterRecords(); // 暴力刷新恢复原始 UI 状态
+        }
+
+        function saveEdit(id) {
+            const newText = document.getElementById(`edit-${id}`).value.trim();
+            if(!newText) return;
+
+            const recordIndex = records.findIndex(r => r.id === id);
+            if(recordIndex !== -1) {
+                records[recordIndex].text = newText;
+                saveRecords();
+                
+                // 如果当前主屏幕正在预览该条目，立即同步刷新展示区
+                if (currentViewId === id) {
+                    viewRecord(id);
+                }
+                filterRecords(); // 刷新列表渲染新密文
+            }
+        }
+
+        function deleteRecord(id) {
+            if(confirm("确定要把这条记录清理进猫砂盆吗？喵~ 🙀")) {
+                records = records.filter(r => r.id !== id);
+                saveRecords();
+                if(currentViewId === id) {
+                    document.getElementById('outputArea').innerHTML = '<span style="color: #BCAAA4; font-size: 14px;">（该记录已被清理~）</span>';
+                    currentViewId = null;
+                }
+                filterRecords();
+            }
+        }
+
+        // 初始化渲染列表
+        filterRecords();
+
+    </script>
+</body>
+</html>
